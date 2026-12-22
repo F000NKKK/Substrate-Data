@@ -20,7 +20,8 @@ simdutf8 = "=0.1.5"
 bumpalo = { version = "3", features = ["collections"] }
 toml = { version = "1", default-features = false }
 serde_spanned = "1"
-serde_json = "1"
+# Keep the JSON parser at or above the fixes for RUSTSEC-2026-0649/0650/0659.
+serde_json = "1.0.157"
 syn = { version = "3", features = ["full", "extra-traits"] }
 quote = "1"
 proc-macro2 = "1"

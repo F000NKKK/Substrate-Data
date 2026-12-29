@@ -9,6 +9,14 @@ only grow: a tag is never renumbered and a frame field is never reordered.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-29
+
+### Changed
+
+- Rust schema implementations accept borrowed `Cow<'_, str>` values, including
+  generic derived records. Decoding still returns owned text; binary, text,
+  frame and value encodings are unchanged.
+
 ## [0.4.0] - 2026-10-28
 
 A breaking change to the Rust API of `Stream<T>`; the wire format, the text

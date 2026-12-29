@@ -87,8 +87,8 @@ impl Schema for String {
     }
 }
 
-/// Text that may be a constant: borrowed where it's written, owned once read.
-impl Schema for std::borrow::Cow<'static, str> {
+/// Text can borrow from a caller when written and is always owned when read.
+impl Schema for std::borrow::Cow<'_, str> {
     fn shape() -> Shape {
         Shape::Str
     }

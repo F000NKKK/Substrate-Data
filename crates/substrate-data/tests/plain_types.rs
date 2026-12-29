@@ -61,6 +61,81 @@ fn simple_values() {
     through_every_form(&KindName::new("doc").unwrap());
 }
 
+#[derive(Debug, PartialEq, Schema)]
+struct DocumentRef<'a> {
+    name: Cow<'a, str>,
+    sequence: u64,
+}
+
+#[derive(Debug, PartialEq, Schema)]
+struct OwnedDocument {
+    name: String,
+    sequence: u64,
+}
+
+#[test]
+fn borrowed_text_has_the_owned_wire_contract() {
+    for value in [
+        "",
+        "plain",
+        "@file:literal",
+        "@@escaped",
+        "Документ 🌍",
+        "a\0b",
+    ] {
+        let source = String::from(value);
+        let text = Cow::Borrowed(source.as_str());
+        through_every_form(&text);
+        assert_eq!(text.write(), source.write());
+        assert_eq!(to_bytes(&text), to_bytes(&source));
+        assert_eq!(to_frame(&text), to_frame(&source));
+
+        let borrowed = DocumentRef {
+            name: text,
+            sequence: u64::MAX,
+        };
+        let owned = OwnedDocument {
+            name: source.clone(),
+            sequence: u64::MAX,
+        };
+        through_every_form(&borrowed);
+        assert_eq!(to_bytes(&borrowed), to_bytes(&owned));
+        assert_eq!(to_frame(&borrowed), to_frame(&owned));
+        assert_eq!(to_text(&borrowed), to_text(&owned));
+        assert_eq!(
+            read_bytes::<OwnedDocument>(&to_bytes(&borrowed)).unwrap(),
+            owned
+        );
+        assert_eq!(
+            read_frame::<OwnedDocument>(&to_frame(&borrowed)),
+            Some(owned)
+        );
+    }
+}
+
+#[test]
+fn borrowed_text_decode_owns_its_contents_beyond_the_input() {
+    let (binary, frame, text, value) = {
+        let source = String::from("@literal 🌍");
+        let borrowed = DocumentRef {
+            name: Cow::Borrowed(&source),
+            sequence: 17,
+        };
+        (
+            read_bytes::<DocumentRef<'_>>(&to_bytes(&borrowed)).unwrap(),
+            read_frame::<DocumentRef<'_>>(&to_frame(&borrowed)).unwrap(),
+            from_text::<DocumentRef<'_>>(&to_text(&borrowed))
+                .unwrap()
+                .value,
+            read_value::<DocumentRef<'_>>(&borrowed.write()).unwrap(),
+        )
+    };
+    for restored in [binary, frame, text, value] {
+        assert!(matches!(restored.name, Cow::Owned(ref name) if name == "@literal 🌍"));
+        assert_eq!(restored.sequence, 17);
+    }
+}
+
 #[test]
 fn numbers() {
     through_every_form(&-5i8);

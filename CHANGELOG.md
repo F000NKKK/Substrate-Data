@@ -7,7 +7,13 @@ breaking change to the Rust API raises the minor version. The text grammar,
 the `SDAT` binary tags and the frame layout in [docs/format.md](docs/format.md)
 only grow: a tag is never renumbered and a frame field is never reordered.
 
-## [Unreleased]
+## [0.4.2] - 2026-12-29
+
+### Added
+
+- Rust schemas accept `Cow<'_, [T]>` for cloneable elements. Borrowed lists
+  encode directly from their slice without cloning elements, and decode into
+  owned storage. Their schema and all wire forms match `Vec<T>`.
 
 ## [0.4.1] - 2026-12-29
 

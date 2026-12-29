@@ -56,6 +56,36 @@ impl<T: Schema> Schema for Vec<T> {
     }
 }
 
+/// Lists can borrow existing elements when written, without cloning the
+/// elements or allocating an intermediate vector. Reading owns its elements.
+/// Both forms have exactly the same schema and wire representation as `Vec<T>`.
+impl<T: Schema + Clone> Schema for std::borrow::Cow<'_, [T]> {
+    fn shape() -> Shape {
+        Shape::List(T::shape)
+    }
+    fn read(v: &ValueRef<'_>, cx: &mut Reader<'_>) -> Option<Self> {
+        Vec::<T>::read(v, cx).map(Self::Owned)
+    }
+    fn write(&self) -> Value {
+        Value::List(self.iter().map(T::write).collect())
+    }
+    fn write_text(&self, w: &mut crate::text::Writer) {
+        write_items(self.iter(), w);
+    }
+    fn encode(&self, w: &mut Writer) {
+        T::encode_list(self, w);
+    }
+    fn decode(d: &mut Decoder<'_>) -> Option<Self> {
+        T::decode_list(d).map(Self::Owned)
+    }
+    fn pack(&self, p: &mut Packer) {
+        T::pack_list(self, p);
+    }
+    fn unpack(u: &mut Unpacker<'_>) -> Option<Self> {
+        T::unpack_list(u).map(Self::Owned)
+    }
+}
+
 /// A set: a list, in order, each once.
 impl<T: Schema + Ord + Clone> Schema for std::collections::BTreeSet<T> {
     fn shape() -> Shape {

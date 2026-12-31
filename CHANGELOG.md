@@ -14,8 +14,14 @@ only grow: a tag is never renumbered and a frame field is never reordered.
 - Rust schemas accept `Cow<'_, HashMap<String, T>>` and
   `Cow<'_, BTreeMap<String, T>>` for cloneable values. Borrowed map storage
   serializes through the owning map's existing schema without cloning the
-  map or its values; decoding returns owned data. Key ordering and the
-  existing source-only metadata-key policy remain unchanged.
+  map or its values; decoding returns owned data. Key ordering stays the
+  same.
+
+### Fixed
+
+- Encoded runtime maps preserve every string key, including `comment`,
+  `$…` and `_…`. The authored text and value metadata policy is unchanged.
+  This prevents silent dictionary data loss across binary and packed frames.
 
 ## [0.4.2] - 2026-12-29
 

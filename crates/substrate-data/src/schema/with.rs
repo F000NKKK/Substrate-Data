@@ -66,7 +66,7 @@ pub trait With<F> {
     fn decode(d: &mut Decoder<'_>) -> Option<F> {
         let arena = bumpalo::Bump::new();
         let v = d.value_ref(&arena).ok()?;
-        let mut cx = Reader::new();
+        let mut cx = Reader::for_wire();
         let f = Self::read(&v, &mut cx)?;
         cx.problems.is_empty().then_some(f)
     }

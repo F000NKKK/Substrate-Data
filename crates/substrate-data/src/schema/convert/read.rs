@@ -67,6 +67,12 @@ pub fn read_ref_value<T: Schema>(v: &ValueRef<'_>) -> Result<T, Vec<Diagnostic>>
     read_with(v, reader).map(|r| r.value)
 }
 
+/// The binary runtime form must not silently remove dictionary keys that
+/// would be source-only metadata in an authored document.
+pub(crate) fn read_wire_ref_value<T: Schema>(v: &ValueRef<'_>) -> Result<T, Vec<Diagnostic>> {
+    read_with(v, Reader::for_wire()).map(|r| r.value)
+}
+
 /// Reads the binary form as `T`, borrowed all the way: no string is
 /// copied but into `T` itself — content as the runtime takes it.
 ///
@@ -84,7 +90,7 @@ pub fn read_bytes<T: Schema>(bytes: &[u8]) -> Result<T, Vec<Diagnostic>> {
     let arena = bumpalo::Bump::new();
     let v = crate::binary::decode_ref(bytes, &arena)
         .map_err(|e| vec![Diagnostic::error(Problem::BadBinary, e)])?;
-    read_ref_value(&v)
+    read_wire_ref_value(&v)
 }
 
 /// [`read_bytes`] with `resolver` for the references: the binary form

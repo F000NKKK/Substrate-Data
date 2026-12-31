@@ -10,7 +10,7 @@ use crate::model::borrowed::ValueRef;
 use crate::model::value::{Seg, Value};
 use crate::schema::{Reader, Schema, Shape, is_metadata_key};
 
-/// `v`'s entries read as `T`s into `put`, source-only keys skipped.
+/// `v`'s entries read as `T`s into `put`, annotations skipped only in authored source.
 pub(super) fn read_map<T: Schema>(
     v: &ValueRef<'_>,
     cx: &mut Reader<'_>,
@@ -19,7 +19,7 @@ pub(super) fn read_map<T: Schema>(
     let map = cx.map(v)?;
     let mut ok = true;
     for (k, item) in map.iter() {
-        if is_metadata_key(k) {
+        if !cx.wire && is_metadata_key(k) {
             continue;
         }
         match cx.at(Seg::Key(k.to_string()), |cx| T::read(item, cx)) {

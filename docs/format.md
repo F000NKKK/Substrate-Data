@@ -93,7 +93,7 @@ JSON plus what editors already understand from JSON5:
 ```
 
 Source-only keys are allowed in every object and ignored by schemas:
-`comment`, `$…` (a note on an entry: `$position`), `_…`.
+`comment`, `$…` (a note on an entry: `$position`), `_…`. This rule applies when reading authored source. Dynamic string-key maps in encoded runtime messages retain all keys, including these names.
 
 `text::parse` keeps the span of every value and key, so every problem a
 schema finds points at its line and column, and its path:

@@ -142,7 +142,7 @@ fn borrowed_decode_owns_map_and_matches_existing_error_policy() {
 }
 
 #[test]
-fn borrow_preserves_canonical_keys_and_source_metadata_policy() {
+fn borrow_preserves_canonical_keys() {
     let ordered = BTreeMap::from([
         ("z".to_owned(), 3u16),
         ("a".to_owned(), 1u16),
@@ -159,17 +159,71 @@ fn borrow_preserves_canonical_keys_and_source_metadata_policy() {
     assert_eq!(to_frame(&left), to_frame(&right));
     assert_eq!(to_text(&left), to_text(&right));
     assert_eq!(left.write(), right.write());
+}
 
+#[test]
+fn runtime_map_keys_are_not_source_annotations() {
     let source = BTreeMap::from([
         ("comment".to_owned(), 9u16),
         ("_private".to_owned(), 2u16),
         ("$note".to_owned(), 4u16),
         ("actual".to_owned(), 6u16),
     ]);
+    let authored = from_text::<BTreeMap<String, u16>>(&to_text(&source))
+        .expect("authored metadata policy")
+        .value;
+    assert_eq!(authored, BTreeMap::from([("actual".to_owned(), 6u16)]));
+    // The text policy is not a wire policy: these are ordinary dictionary
+    // keys in an encoded runtime message.
     let bytes = to_bytes(&Cow::Borrowed(&source));
-    let owned = read_bytes::<BTreeMap<String, u16>>(&bytes).expect("existing map policy");
-    let borrowed =
-        read_bytes::<Cow<'_, BTreeMap<String, u16>>>(&bytes).expect("borrowed map policy");
-    assert_eq!(owned, BTreeMap::from([("actual".to_owned(), 6u16)]));
-    assert!(matches!(borrowed, Cow::Owned(map) if map == owned));
+    let frame = to_frame(&Cow::Borrowed(&source));
+    let hashed: HashMap<_, _> = source.iter().map(|(k, v)| (k.clone(), *v)).collect();
+    assert_eq!(to_bytes(&hashed), bytes);
+    assert_eq!(to_frame(&hashed), frame);
+    assert_eq!(read_bytes::<HashMap<String, u16>>(&bytes).unwrap(), hashed);
+    assert_eq!(read_frame::<HashMap<String, u16>>(&frame).unwrap(), hashed);
+    assert_eq!(read_bytes::<BTreeMap<String, u16>>(&bytes).unwrap(), source);
+    assert_eq!(read_frame::<BTreeMap<String, u16>>(&frame).unwrap(), source);
+    assert!(
+        matches!(read_bytes::<Cow<'_, BTreeMap<String, u16>>>(&bytes), Ok(Cow::Owned(map)) if map == source)
+    );
+    assert!(
+        matches!(read_frame::<Cow<'_, BTreeMap<String, u16>>>(&frame), Some(Cow::Owned(map)) if map == source)
+    );
+}
+
+#[test]
+fn runtime_keys_survive_nested_map_records() {
+    type Payload<'a> = Envelope<Cow<'a, HashMap<String, Option<Vec<u64>>>>>;
+    let map = HashMap::from([
+        ("_owner".to_owned(), Some(vec![u64::MAX])),
+        ("$hint".to_owned(), None),
+        ("comment".to_owned(), Some(vec![])),
+        (String::new(), Some(vec![0])),
+    ]);
+    let borrowed = Envelope {
+        entries: Cow::Borrowed(&map),
+    };
+    let binary = read_bytes::<Payload<'_>>(&to_bytes(&borrowed)).expect("binary record");
+    let packed = read_frame::<Payload<'_>>(&to_frame(&borrowed)).expect("packed record");
+    assert!(matches!(binary.entries, Cow::Owned(entries) if entries == map));
+    assert!(matches!(packed.entries, Cow::Owned(entries) if entries == map));
+}
+
+#[test]
+fn invalid_runtime_values_cannot_hide_behind_annotation_names() {
+    for key in ["comment", "_private", "$note"] {
+        let value = Value::Map(
+            [(key, Value::Str("not a number".into()))]
+                .into_iter()
+                .collect(),
+        );
+        assert!(
+            read_value::<BTreeMap<String, u16>>(&value)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(read_bytes::<HashMap<String, u16>>(&to_bytes(&value)).is_err());
+        assert!(read_frame::<BTreeMap<String, u16>>(&to_frame(&value)).is_none());
+    }
 }

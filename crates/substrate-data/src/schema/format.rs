@@ -1,6 +1,6 @@
 //! [`Schema`]: a format, a type that reads, writes, encodes, packs and describes itself.
 
-use super::{Reader, Shape, read_ref_value};
+use super::{Reader, Shape, read_wire_ref_value};
 use crate::binary::{Decoder, Writer};
 use crate::frame::{Packer, Unpacker};
 use crate::model::borrowed::ValueRef;
@@ -49,7 +49,7 @@ pub trait Schema: Sized {
     fn decode(d: &mut Decoder<'_>) -> Option<Self> {
         let arena = bumpalo::Bump::new();
         let v = d.value_ref(&arena).ok()?;
-        read_ref_value(&v).ok()
+        read_wire_ref_value(&v).ok()
     }
 
     /// Packs itself into a frame ([`crate::frame`]): its binary form as

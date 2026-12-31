@@ -9,7 +9,7 @@ use crate::binary::{
     Decoder, MAX_DEPTH, VARINT_BITS, VARINT_LAST_SHIFT, VARINT_MAX_SHIFT, VARINT_MORE,
     VARINT_SHIFT, read_varint, unzigzag,
 };
-use crate::schema::{Schema, read_ref_value};
+use crate::schema::{Schema, read_wire_ref_value};
 use crate::sync::Arc;
 
 /// A `T` out of a frame; `None` if the frame isn't one.
@@ -218,7 +218,7 @@ impl<'b> Unpacker<'b> {
         let mut any = Decoder::body(bytes);
         let value = any.value_ref(&arena).ok()?;
         any.at_end().then_some(())?;
-        read_ref_value(&value).ok()
+        read_wire_ref_value(&value).ok()
     }
 
     /// A record starts: where it ends.

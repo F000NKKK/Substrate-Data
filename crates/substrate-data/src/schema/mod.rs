@@ -20,6 +20,7 @@ pub mod with;
 
 #[cfg(feature = "toml")]
 pub use convert::from_toml;
+pub(crate) use convert::read_wire_ref_value;
 pub use convert::{
     field_names, from_bytes_with, from_doc, from_doc_with, from_text, from_value, from_value_with,
     placed, read_both, read_bytes, read_ref_value, read_value, to_bytes, to_bytes_into, to_text,

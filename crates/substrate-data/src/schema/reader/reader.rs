@@ -18,6 +18,8 @@ pub struct Reader<'r> {
     pub(crate) path: Vec<Step>,
     /// Don't keep the references met (who only wants the value).
     pub(crate) value_only: bool,
+    /// A binary/frame message carries data, not annotations on authored source.
+    pub(crate) wire: bool,
     /// What the tool makes of references (none: kept as written).
     pub(crate) resolver: Option<&'r mut dyn Resolve>,
     /// The problems found so far.
@@ -35,6 +37,7 @@ impl std::fmt::Debug for Reader<'_> {
         f.debug_struct("Reader")
             .field("path", &self.path())
             .field("value_only", &self.value_only)
+            .field("wire", &self.wire)
             .field("resolves", &self.resolver.is_some())
             .field("problems", &self.problems)
             .field("refs", &self.refs)
@@ -53,6 +56,15 @@ impl<'r> Reader<'r> {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// A reader for an encoded runtime message, preserving dynamic map keys.
+    pub(crate) fn for_wire() -> Self {
+        Self {
+            value_only: true,
+            wire: true,
+            ..Self::default()
+        }
     }
 
     /// A reader handing references to `resolver`.

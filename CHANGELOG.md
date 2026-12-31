@@ -9,6 +9,8 @@ only grow: a tag is never renumbered and a frame field is never reordered.
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-31
+
 ### Added
 
 - Rust schemas accept `Cow<'_, HashMap<String, T>>` and

@@ -7,6 +7,16 @@ breaking change to the Rust API raises the minor version. The text grammar,
 the `SDAT` binary tags and the frame layout in [docs/format.md](docs/format.md)
 only grow: a tag is never renumbered and a frame field is never reordered.
 
+## [Unreleased]
+
+### Added
+
+- Rust schemas accept `Cow<'_, HashMap<String, T>>` and
+  `Cow<'_, BTreeMap<String, T>>` for cloneable values. Borrowed map storage
+  serializes through the owning map's existing schema without cloning the
+  map or its values; decoding returns owned data. Key ordering and the
+  existing source-only metadata-key policy remain unchanged.
+
 ## [0.4.2] - 2026-12-29
 
 ### Added

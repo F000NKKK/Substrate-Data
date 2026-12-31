@@ -1,8 +1,11 @@
 //! The schemas of maps by string keys.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::hash::BuildHasher;
 
+use crate::binary::{Decoder, Writer};
+use crate::frame::{Packer, Unpacker};
 use crate::model::borrowed::ValueRef;
 use crate::model::value::{Seg, Value};
 use crate::schema::{Reader, Schema, Shape, is_metadata_key};
@@ -71,3 +74,39 @@ impl<T: Schema, S: BuildHasher + Default> Schema for HashMap<String, T, S> {
         )
     }
 }
+
+// Borrowing changes only Rust ownership. Delegate every wire operation to
+// the actual map Schema, including its canonical ordering and read policy.
+macro_rules! borrowed_map_schema {
+    ($map:ty; $($bounds:tt)*) => {
+        impl<$($bounds)*> Schema for Cow<'_, $map> {
+            fn shape() -> Shape {
+                <$map>::shape()
+            }
+            fn read(v: &ValueRef<'_>, cx: &mut Reader<'_>) -> Option<Self> {
+                <$map>::read(v, cx).map(Self::Owned)
+            }
+            fn write(&self) -> Value {
+                self.as_ref().write()
+            }
+            fn write_text(&self, w: &mut crate::text::Writer) {
+                self.as_ref().write_text(w);
+            }
+            fn encode(&self, w: &mut Writer) {
+                self.as_ref().encode(w);
+            }
+            fn decode(d: &mut Decoder<'_>) -> Option<Self> {
+                <$map>::decode(d).map(Self::Owned)
+            }
+            fn pack(&self, p: &mut Packer) {
+                self.as_ref().pack(p);
+            }
+            fn unpack(u: &mut Unpacker<'_>) -> Option<Self> {
+                <$map>::unpack(u).map(Self::Owned)
+            }
+        }
+    };
+}
+
+borrowed_map_schema!(BTreeMap<String, T>; T: Schema + Clone);
+borrowed_map_schema!(HashMap<String, T, S>; T: Schema + Clone, S: BuildHasher + Default + Clone);
